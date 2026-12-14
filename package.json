@@ -1,0 +1,12 @@
+{
+  "name": "pchmi-weather",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs",
+    "lab7": "node measure/measure.cjs --serve",
+    "measure": "node measure/measure.cjs",
+    "devtools": "node measure/devtools.cjs"
+  },
+  "devDependencies": { "playwright": "1.62.1" }
+}
