@@ -1,0 +1,43 @@
+:root {
+  --lab7-fast: 150ms;
+  --lab7-medium: 250ms;
+  --lab7-slow: 400ms;
+  touch-action: manipulation;
+}
+
+.lab7 { display: grid; gap: 12px; }
+.lab7-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab7-actions > * { margin-top: 0; }
+.lab7-gesture {
+  display: grid;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tint);
+  touch-action: pan-y pinch-zoom;
+}
+.lab7-gesture:active { background: #d3eaee; }
+.lab7-feed {
+  max-height: 225px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.lab7-card {
+  padding: 22px 14px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--background);
+}
+.lab7-animated-control { transition: background-color var(--lab7-fast); }
+.lab7-card-change { animation: lab7-card-in var(--lab7-medium) ease-out; }
+.lab7-status-change { animation: lab7-status-in var(--lab7-slow) ease-out; }
+@keyframes lab7-card-in {
+  from { opacity: .4; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes lab7-status-in {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}

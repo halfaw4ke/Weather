@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Система обработки погодных данных</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lab7.css">
+<script src="metrics.js" defer></script>
+
+</head>
+<body>
+<button type="button" class="grid-toggle" id="grid-toggle" aria-pressed="false" aria-controls="grid-overlay">Показать сетку</button>
+<div class="container">
+  <div class="grid-overlay" id="grid-overlay" aria-hidden="true" hidden>
+    <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+    <span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span>
+  </div>
+  <header><h1>Система обработки погодных данных</h1><a href="#login">Войти</a></header>
+  <nav aria-label="Основное меню">
+    <ul>
+      <li><a href="#home">Главная</a></li>
+      <li><a href="#forecast">Прогнозы</a></li>
+      <li><a href="#visualization">Визуализация</a></li>
+      <li><a href="#reports">Отчёты</a></li>
+      <li><a href="#sources">Источники данных</a></li>
+    </ul>
+  </nav>
+  <details open id="testing" class="panel testing">
+    <summary>Тестирование интерфейса</summary>
+    <form id="record-form">
+      <div class="controls">
+        <label>Код участника<input id="participant" required maxlength="24" pattern="[A-Za-z0-9_\-]+" value="U01"></label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="start">Пройти тестирование</button>
+        <button class="btn secondary" type="button" id="abort" disabled>Прервать</button>
+        <button class="btn secondary" type="button" id="download-log" disabled>Скачать лог JSONL</button>
+      </div>
+    </form>
+    <p id="record-status" role="status">8 заданий. Перед каждым заданием прочитайте инструкцию. Отсчёт начинается по кнопке «Начать задание».</p>
+  </details>
+  <aside id="assignment" class="assignment" aria-live="polite" aria-labelledby="task-heading" tabindex="-1" hidden><strong id="task-heading">Тестовое задание</strong><p id="task-text"></p><button class="btn" type="button" id="series-next" hidden>Далее</button></aside>
+  <main id="main">
+    <div id="home" class="screen">
+      <section class="hero">
+        <h2>Сравнение прогнозов погоды</h2>
+        <a class="btn" href="#forecast">Посмотреть прогноз</a>
+      </section>
+      <h2 class="title">Разделы</h2>
+      <div class="gallery">
+        <div class="card"><h3>Источники данных</h3><a href="#sources">Проверить состояние</a></div>
+        <div class="card"><h3>Температура и осадки</h3><a href="#visualization">Открыть визуализацию</a></div>
+        <div class="card"><h3>Осадки по месяцам</h3><a href="#reports">Открыть отчёты</a></div>
+      </div>
+      <section class="cta">
+        <h2>Вход для специалистов</h2>
+        <p>Прогнозы и отчёты доступны без входа.</p>
+        <a class="btn" href="#login">Войти в систему</a>
+      </section>
+    </div>
+    <section id="forecast" class="screen panel" hidden>
+      <h2>Прогноз погоды</h2>
+      <form id="forecast-form">
+        <div class="controls">
+          <label>Город<select id="forecast_city" required><option value="">Выберите город</option><option value="ufa">Уфа</option><option value="kazan">Казань</option></select></label>
+          <label>Дата<select id="forecast_date" required><option value="">Выберите дату</option><option value="2026-11-04">4 ноября 2026</option><option value="2026-11-05">5 ноября 2026</option></select></label>
+        </div>
+        <button class="btn" id="forecast-submit">Найти прогноз</button>
+      </form>
+      <div id="forecast-output" class="output" hidden>
+        <h3 id="forecast-title"></h3>
+        <p id="forecast-summary" role="status"></p>
+        <button class="btn" id="compare" aria-expanded="false" aria-controls="forecast-comparison">Сравнить источники</button>
+        <div id="forecast-comparison" class="scroll" hidden>
+          <table class="t"><caption>Прогнозы по источникам</caption><thead><tr><th scope="col">Источник</th><th scope="col">Температура</th><th scope="col">Осадки</th><th scope="col">Ветер</th></tr></thead><tbody id="forecast-rows"></tbody></table>
+        </div>
+      </div>
+    </section>
+    <section id="visualization" class="screen panel" hidden>
+      <h2>Визуализация погоды</h2>
+      <p>Демонстрационные данные за 1–7 ноября 2026 года.</p>
+      <form id="graph-form">
+        <div class="controls">
+          <label>Город<select id="graph_city" required><option value="">Выберите город</option><option value="ufa">Уфа</option><option value="kazan">Казань</option></select></label>
+          <label>Показатель<select id="metric" required><option value="">Выберите показатель</option><option value="temperature">Температура</option><option value="rain">Осадки</option></select></label>
+        </div>
+        <button class="btn" id="graph-submit">Построить график</button>
+      </form>
+      <div id="graph-output" class="output" hidden>
+        <h3 id="graph-title" role="status"></h3><div id="graph-bars" class="bars"></div>
+        <button type="button" class="btn secondary" id="peak">Найти максимум</button>
+        <p id="peak-result" role="status"></p>
+      </div>
+    </section>
+    <section id="reports" class="screen panel" hidden>
+      <h2>Отчёты об осадках</h2>
+      <p>Демонстрационные данные по Уфе.</p>
+      <form id="report-form">
+        <label>Отчётный период<select id="period" required><option value="">Выберите месяц</option><option value="2026-10">Октябрь 2026</option><option value="2026-11">Ноябрь 2026</option></select></label>
+        <button class="btn" id="report-submit">Сформировать отчёт</button>
+      </form>
+      <div id="report-output" class="output" hidden>
+        <h3 id="report-title" role="status"></h3>
+        <div class="scroll"><table class="t"><caption>Осадки по периодам месяца</caption><thead><tr><th scope="col">Дни месяца</th><th scope="col">Осадки, мм</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+        <button class="btn" id="report_csv">Скачать CSV</button>
+        <p id="csv-status" role="status"></p>
+      </div>
+    </section>
+    <section id="sources" class="screen panel" hidden>
+      <h2>Источники данных</h2>
+      <p>Демонстрационное состояние на 4 ноября 2026 г.</p>
+      <label>Источник<select id="station"><option value="">Выберите источник</option><option value="station">Метеостанция «Уфа»</option><option value="archive">Региональный архив</option><option value="service">Внешний сервис</option></select></label>
+      <div id="source-card" hidden>
+        <h3 id="source-name"></h3><p id="source-info" role="status"></p>
+        <button type="button" class="btn secondary" id="toggle-source" hidden></button>
+      </div>
+    </section>
+    <section id="login" class="screen panel" hidden>
+      <h2>Демонстрационный вход</h2>
+      <form id="login-form">
+        <label>Роль<select id="role" required><option value="">Выберите роль</option><option>Внешний пользователь</option><option>Метеоролог</option><option>Аналитик</option><option>Администратор</option></select></label>
+        <button class="btn" id="login-submit">Войти в деморежиме</button>
+      </form>
+      <p id="role-status" role="status"></p>
+    </section>
+  </main>
+  <footer><p>Учебный прототип</p></footer>
+
+</div>
+<template id="lab7-template">
+  <section class="panel lab7" aria-labelledby="lab7-title">
+    <h2 id="lab7-title">Стенд измерения UI</h2>
+    <p>Прокрутите карточки или проведите пальцем по области свайпа.</p>
+    <div class="lab7-actions">
+      <button class="btn" type="button" id="lab7-scroll">Измерить прокрутку</button>
+      <button class="btn secondary" type="button" id="lab7-stress">Прокрутка с блокировкой</button>
+      <button class="btn secondary" type="button" id="lab7-block">Блокировка на 300 мс</button>
+    </div>
+    <div class="lab7-gesture" id="lab7-gesture" aria-label="Область тач-свайпа">
+      <strong id="lab7-card">Метеостанция «Уфа»</strong>
+      <span>Свайп влево или вправо</span>
+    </div>
+    <div class="lab7-feed" tabindex="0" aria-label="Список показателей">
+      <div class="lab7-card">Температура воздуха</div>
+      <div class="lab7-card">Направление ветра</div>
+      <div class="lab7-card">Скорость ветра</div>
+      <div class="lab7-card">Атмосферное давление</div>
+      <div class="lab7-card">Влажность воздуха</div>
+      <div class="lab7-card">Количество осадков</div>
+      <div class="lab7-card">Облачность</div>
+      <div class="lab7-card">Видимость</div>
+      <div class="lab7-card">Точка росы</div>
+      <div class="lab7-card">Ощущаемая температура</div>
+      <div class="lab7-card">Порывы ветра</div>
+      <div class="lab7-card">Вероятность осадков</div>
+    </div>
+    <p id="lab7-status" role="status">Измерение готово к запуску.</p>
+  </section>
+</template>
+<script src="logger.js"></script>
+<script src="protocol.js"></script>
+<script>
+const Lab = { scenarios: {
+  S1: {"name": "Поиск прогноза", "role": "Внешний пользователь", "task": "Найдите прогноз для Уфы на 4 ноября 2026 года. Откройте сравнение источников.", "steps": [["navigate", "forecast"], ["result", "forecast_result", "ufa:2026-11-04"], ["click", "compare", "ufa:2026-11-04"]]},
+  S2: {"name": "Просмотр графика", "role": "Метеоролог", "task": "Откройте график температуры за 1–7 ноября 2026 года для Уфы.", "steps": [["navigate", "visualization"], ["change", "graph_city", "ufa"], ["change", "metric", "temperature"], ["result", "graph_result", "ufa:temperature"]]},
+  S3: {"name": "Экспорт отчёта", "role": "Аналитик", "task": "Сформируйте отчёт по осадкам в Уфе за октябрь 2026 года и скачайте его в CSV.", "steps": [["navigate", "reports"], ["change", "period", "2026-10"], ["result", "report_result", "2026-10"], ["download", "report_csv", "2026-10"]]},
+  S4: {"role": "Метеоролог", "name": "Обновление метеостанции", "task": "В источниках данных найдите время обновления метеостанции «Уфа».", "steps": [["navigate", "sources"], ["result", "source_card", "station"]]},
+  S5: {"role": "Метеоролог", "name": "Пик температуры", "task": "Постройте график температуры для Казани и найдите недельный максимум.", "steps": [["navigate", "visualization"], ["change", "graph_city", "kazan"], ["change", "metric", "temperature"], ["result", "graph_result", "kazan:temperature"], ["result", "peak", "kazan:temperature"]]},
+  S6: {"role": "Аналитик", "name": "Вход под ролью аналитика", "task": "Откройте форму входа и войдите в деморежим под ролью аналитика.", "steps": [["navigate", "login"], ["result", "demo_login", "Аналитик"]]},
+  S7: {"role": "Администратор", "name": "Приостановка обмена", "task": "Выберите внешний сервис и приостановите получение данных.", "steps": [["navigate", "sources"], ["result", "source_card", "service"], ["change", "source_state", "service:off"]]},
+  S8: {"role": "Аналитик", "name": "Сравнение осадков за два месяца", "task": "Посмотрите итоги по осадкам в Уфе: сформируйте отчёт сначала за октябрь, затем за ноябрь 2026 года.", "steps": [["navigate", "reports"], ["result", "report_result", "2026-10"], ["result", "report_result", "2026-11"]]}
+}, matches(event, [action, target, value]) {
+  return event.outcome === 'success' && event.action === action && event.target === target && (value === undefined || event.value === value);
+}};
+const $ = id => document.getElementById(id);
+const gridToggle = $('grid-toggle');
+const gridOverlay = $('grid-overlay');
+gridToggle.addEventListener('click', () => {
+  const visible = gridOverlay.hidden;
+  gridOverlay.hidden = !visible;
+  gridToggle.setAttribute('aria-pressed', String(visible));
+  gridToggle.textContent = visible ? 'Скрыть сетку' : 'Показать сетку';
+});
+const screenIds = new Set([...document.querySelectorAll('.screen')].map(screen => screen.id));
+const cities = { ufa: 'Уфа', kazan: 'Казань' };
+let active = null;
+let series = null;
+const scenarioOrder = Object.keys(Lab.scenarios);
+let currentScreen = 'home';
+let forecastKey = '';
+let report = null;
+
+function writeEvent(action, target, value, outcome = 'success') {
+  const event = writeLog(currentScreen, action, target, value, outcome);
+  if (!event) return;
+
+  const steps = Lab.scenarios[active.scenario].steps;
+  if (!Lab.matches(event, steps[active.stepIndex])) return;
+  active.stepIndex++;
+  if (active.stepIndex === steps.length) {
+    finishLog(event);
+    completeScenario();
+  }
+}
+
+function updateSeriesControls(message) {
+  const complete = !!series && series.completed.length === scenarioOrder.length;
+  const canStart = !active && (!complete || series.downloaded);
+  const label = complete ? 'Новая серия' : series ? 'Начать ' + scenarioOrder[series.completed.length] : 'Пройти тестирование';
+  $('start').disabled = !canStart;
+  $('start').textContent = label;
+  $('series-next').hidden = !series || !canStart || complete;
+  $('series-next').textContent = 'Следующее задание';
+  $('series-next').onclick = showBrief;
+  $('abort').disabled = !active;
+  $('participant').disabled = !!series;
+  $('download-log').disabled = !complete;
+  $('record-status').textContent = message;
+}
+
+function completeScenario() {
+  const scenario = active.scenario;
+  series.completed.push(takeLog());
+  active = null;
+  const count = series.completed.length + ' из ' + scenarioOrder.length;
+  const complete = series.completed.length === scenarioOrder.length;
+  const message = complete
+    ? 'Все 8 заданий выполнены. Скачайте лог JSONL.'
+    : scenario + ' выполнен. Готово ' + count + '.';
+  updateSeriesControls(message);
+  $('task-heading').textContent = 'Результат задания';
+  $('task-text').textContent = message;
+  if (complete) { $('testing').open = true; $('download-log').focus(); } else { $('series-next').focus(); }
+}
+
+function openScreen(id, tracked = true) {
+  currentScreen = screenIds.has(id) ? id : 'home';
+  for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== currentScreen;
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + currentScreen) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (tracked) writeEvent('navigate', currentScreen, null);
+}
+
+function clearOutput(form, output) {
+  $(form).reset();
+  $(output).hidden = true;
+}
+
+function clearComparison() {
+  $('compare').setAttribute('aria-expanded', 'false');
+  $('forecast-comparison').hidden = true;
+}
+
+function appendRows(target, data) {
+  $(target).replaceChildren();
+  data.forEach(values => {
+    const row = $(target).insertRow();
+    values.forEach(value => { row.insertCell().textContent = value; });
+  });
+}
+
+let currentRole = 'Внешний пользователь';
+const sourceTimes = {station: '08:00', archive: '07:30', service: '08:15'};
+const pausedSources = new Set(['archive']);
+function showSource() {
+  const id = $('station').value;
+  $('source-card').hidden = !id;
+  if (!id) return;
+  const paused = pausedSources.has(id);
+  $('source-name').textContent = $('station').selectedOptions[0].text;
+  $('source-info').textContent = (paused ? 'Обмен приостановлен' : 'Обмен включён') + '. Последнее обновление в ' + sourceTimes[id] + '.';
+  $('toggle-source').hidden = currentRole !== 'Администратор';
+  $('toggle-source').textContent = paused ? 'Возобновить обмен' : 'Приостановить обмен';
+}
+$('toggle-source').onclick = () => {
+  const id = $('station').value;
+  if (!id || currentRole !== 'Администратор') return;
+  if (pausedSources.has(id)) pausedSources.delete(id);
+  else pausedSources.add(id);
+  showSource();
+  writeEvent('change', 'source_state', id + (pausedSources.has(id) ? ':off' : ':on'));
+};
+window.addEventListener('hashchange', () => {
+  openScreen(location.hash.slice(1));
+  window.scrollTo(0, 0);
+});
+openScreen(location.hash.slice(1), false);
+
+function nextSeriesCode(code) {
+  const match = /^(.*?)([0-9]+)$/.exec(code);
+  if (!match) return '';
+  const [, prefix, digits] = match;
+  const next = prefix + String(Number(digits) + 1).padStart(digits.length, '0');
+  return next.length <= 24 && Number.isSafeInteger(Number(digits) + 1) ? next : '';
+}
+
+$('record-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (active) return;
+  if (series?.downloaded) {
+    $('participant').value = nextSeriesCode(series.code);
+    series = null;
+    $('assignment').hidden = true;
+    updateSeriesControls('Проверьте код и начните новую серию.');
+    $('participant').focus();
+    return;
+  }
+  if (!series) {
+    series = {
+      code: $('participant').value.trim(),
+      completed: [],
+      retries: [],
+      downloaded: false
+    };
+  }
+  if (series.completed.length < scenarioOrder.length) showBrief();
+});
+
+function showBrief() {
+  const index = series.completed.length;
+  const id = scenarioOrder[index];
+  $('testing').open = false;
+  $('assignment').hidden = false;
+  $('task-heading').textContent = 'Задание ' + (index + 1) + ' из 8 · ' + Lab.scenarios[id].name;
+  $('task-text').textContent = Lab.scenarios[id].task;
+  $('series-next').hidden = false;
+  $('series-next').textContent = 'Начать задание';
+  $('series-next').onclick = startScenario;
+  $('start').disabled = true;
+  $('participant').disabled = true;
+  $('download-log').disabled = true;
+  $('record-status').textContent = 'Ознакомление с заданием. Таймер ещё не запущен.';
+  $('assignment').focus();
+}
+
+function startScenario() {
+  const scenario = scenarioOrder[series.completed.length];
+  clearOutput('forecast-form', 'forecast-output');
+  clearOutput('graph-form', 'graph-output');
+  clearOutput('report-form', 'report-output');
+  clearComparison();
+  forecastKey = '';
+  report = null;
+  history.replaceState(null, '', '#home');
+  openScreen('home', false);
+  currentRole = Lab.scenarios[scenario].role;
+  $('role').value = currentRole;
+  $('role-status').textContent = 'Текущая роль — ' + currentRole + '.';
+  pausedSources.clear();
+  pausedSources.add('archive');
+  $('station').value = '';
+  showSource();
+  active = { scenario, stepIndex: 0 };
+  startLog(series.code, scenario, currentScreen);
+  $('assignment').hidden = false;
+  $('task-heading').textContent = 'Идёт запись · ' + (series.completed.length + 1) + ' из 8 · ' + Lab.scenarios[scenario].name;
+  $('task-text').textContent = Lab.scenarios[scenario].task;
+  updateSeriesControls('Идёт запись сценария ' + scenario + '.');
+  $('testing').open = false;
+  $('assignment').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+
+$('abort').addEventListener('click', () => {
+  if (!active) return;
+  const scenario = active.scenario;
+  writeLog(currentScreen, 'abort', 'session', null, 'aborted');
+  series.retries.push(takeLog());
+  active = null;
+  const message = 'Сценарий ' + scenario + ' прерван. Запустите его заново.';
+  updateSeriesControls(message);
+  $('task-heading').textContent = 'Запись прервана';
+  $('task-text').textContent = message;
+});
+$('download-log').addEventListener('click', () => {
+  if (!series || active || series.completed.length !== scenarioOrder.length) return;
+  downloadLog(series.code, series.completed, series.retries);
+  series.downloaded = true;
+  updateSeriesControls('Скачивание лога серии ' + series.code + ' начато.');
+});
+
+document.querySelectorAll('main select').forEach(control => {
+  control.addEventListener('change', () => {
+    writeEvent('change', control.id, control.value);
+    if (control.id === 'station') {
+      showSource();
+      writeEvent('result', 'source_card', control.value);
+    }
+    if (control.id.startsWith('forecast_')) {
+      $('forecast-output').hidden = true;
+      clearComparison();
+      forecastKey = '';
+    }
+    if (['graph_city', 'metric'].includes(control.id)) $('graph-output').hidden = true;
+    if (control.id === 'period') {
+      $('report-output').hidden = true;
+      report = null;
+    }
+  });
+  control.addEventListener('invalid', () => writeEvent('validation', control.id, null, 'failure'));
+});
+document.querySelectorAll('main button[type="submit"], #forecast-submit, #graph-submit, #report-submit, #login-submit')
+  .forEach(button => button.addEventListener('click', () => writeEvent('click', button.id, null)));
+
+$('forecast-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const city = $('forecast_city').value;
+  const day = $('forecast_date').value;
+  const temp = (city === 'ufa' ? 1 : 3) + (day === '2026-11-05' ? 1 : 0);
+  const isSnow = city === 'ufa';
+  const precipitation = isSnow ? 'снег' : 'дождь';
+  const temperature = value => (value > 0 ? '+' : '') + value + ' °C';
+  forecastKey = city + ':' + day;
+  $('forecast-title').textContent = cities[city] + ' · ' + $('forecast_date').selectedOptions[0].text;
+  $('forecast-summary').textContent = 'Сводный прогноз: ' + temperature(temp) + ', ' + precipitation + ', ЮЗ 4 м/с.';
+  appendRows('forecast-rows', [
+    ['Метеостанция «' + cities[city] + '»', temperature(temp), precipitation + ', 2 мм', 'ЮЗ, 4 м/с'],
+    ['Региональный архив', temperature(temp - 1), precipitation + ', 1 мм', 'ЮЗ, 5 м/с'],
+    ['Внешний сервис', temperature(temp + 1), precipitation + ', 2 мм', 'З, 3 м/с']
+  ]);
+  clearComparison();
+  $('forecast-output').hidden = false;
+  writeEvent('result', 'forecast_result', forecastKey);
+});
+$('compare').addEventListener('click', () => {
+  const opened = $('forecast-comparison').hidden;
+  $('forecast-comparison').hidden = !opened;
+  $('compare').setAttribute('aria-expanded', String(opened));
+  writeEvent('click', 'compare', opened ? forecastKey : 'closed');
+});
+
+$('graph-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const city = $('graph_city').value;
+  const metric = $('metric').value;
+  const temperatures = metric === 'temperature';
+  const unit = temperatures ? '°C' : 'мм';
+  const values = temperatures ? [3, 2, 2, 1, 2, 4, 3] : [0, 1, 3, 2, 4, 1, 0];
+  const data = values.map(value => value + (city === 'kazan' ? 2 : 0));
+  const maximum = temperatures ? 6 : 7;
+  $('graph-title').textContent = (temperatures ? 'Температура' : 'Осадки') + ' в ' + (city === 'ufa' ? 'Уфе' : 'Казани') + ', 1–7 ноября';
+  $('graph-bars').replaceChildren(...data.map((value, index) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    const day = document.createElement('span');
+    day.textContent = (index + 1) + ' нояб.';
+    const track = document.createElement('span');
+    track.className = 'bar-track';
+    track.setAttribute('aria-hidden', 'true');
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.style.width = 100 * value / maximum + '%';
+    const label = document.createElement('span');
+    label.textContent = value + ' ' + unit;
+    track.append(bar);
+    row.append(day, track, label);
+    return row;
+  }));
+  $('peak-result').textContent = '';
+  $('peak').onclick = () => {
+    const max = Math.max(...data);
+    const days = data.flatMap((v, i) => v === max ? [i + 1] : []);
+    $('peak-result').textContent = 'Максимум ' + max + ' ' + unit + ' — ' + days.join(', ') + ' ноября.';
+    writeEvent('result', 'peak', city + ':' + metric);
+  };
+  $('graph-output').hidden = false;
+  writeEvent('result', 'graph_result', city + ':' + metric);
+});
+
+$('report-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const period = $('period').value;
+  const october = period === '2026-10';
+  const rows = october ? [['1–10', 14], ['11–20', 9], ['21–31', 17]] : [['1–10', 12], ['11–20', 8], ['21–30', 15]];
+  rows.push(['Итого', rows.reduce((sum, row) => sum + row[1], 0)]);
+  report = { period, rows };
+  $('report-title').textContent = 'Уфа, ' + $('period').selectedOptions[0].text;
+  $('csv-status').textContent = '';
+  appendRows('report-rows', report.rows);
+  $('report-output').hidden = false;
+  writeEvent('result', 'report_result', period);
+});
+$('report_csv').addEventListener('click', () => {
+  if (!report) return;
+  const text = ['Дни месяца;Осадки (мм)', ...report.rows.map(row => row.join(';'))].join('\r\n');
+  downloadFile('ufa-precipitation-' + report.period + '.csv', '\uFEFF' + text, 'text/csv;charset=utf-8');
+  $('csv-status').textContent = 'Скачивание CSV начато.';
+  writeEvent('download', 'report_csv', report.period);
+});
+$('login-form').addEventListener('submit', event => {
+  event.preventDefault();
+  currentRole = $('role').value;
+  showSource();
+  $('role-status').textContent = 'Текущая роль — ' + currentRole + '.';
+  writeEvent('result', 'demo_login', currentRole);
+});
+
+</script>
+</body>
+</html>
