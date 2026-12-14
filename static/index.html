@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Система обработки погодных данных</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lab8.css">
+</head>
+<body>
+<div class="container" id="prototype">
+  <header><h1>Система обработки погодных данных</h1><a href="#login">Войти</a></header>
+  <nav aria-label="Основное меню">
+    <ul>
+      <li><a href="#home">Главная</a></li>
+      <li><a href="#forecast">Прогнозы</a></li>
+      <li><a href="#visualization">Визуализация</a></li>
+      <li><a href="#reports">Отчёты</a></li>
+      <li><a href="#sources">Источники данных</a></li>
+    </ul>
+  </nav>
+  <section class="study" aria-labelledby="study-title">
+    <h2 id="study-title">Тестирование погодного интерфейса</h2>
+    <form id="study-setup">
+      <p>Выполните 4 задания. Одно из них повторится трижды. После каждой попытки оцените её лёгкость, а в конце заполните короткую анкету и скачайте CSV.</p>
+      <p>Используйте выданный код участника. При работе с наблюдателем проговаривайте свои действия.</p>
+      <div class="study-inputs">
+        <label>Код участника <input id="study-code" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9]{0,11}" placeholder="Например, U01" autocomplete="off"></label>
+        <label>Режим
+          <select id="study-mode" required>
+            <option value="moderated">Под наблюдением</option>
+            <option value="pilot">Пилот</option>
+            <option value="self">Самостоятельно</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn" type="submit">К заданиям</button>
+    </form>
+    <section id="study-task" hidden>
+      <h2 id="study-task-title" tabindex="-1"></h2>
+      <p id="study-prompt"></p>
+      <button class="btn" id="study-start" type="button">Начать попытку</button>
+      <div id="study-running" hidden>
+        <p id="study-status" role="status">Выполните задание в погодном интерфейсе ниже. На попытку отведено 3 минуты.</p>
+        <div class="study-actions">
+          <button class="btn secondary" id="study-help" type="button">Отметить помощь</button>
+          <button class="btn secondary" id="study-stop" type="button">Прекратить попытку</button>
+        </div>
+      </div>
+      <form id="study-review" hidden>
+        <p id="study-outcome" role="status"></p>
+        <label>Насколько легко было выполнить задание? <select id="study-seq" required></select></label>
+        <details id="study-observer">
+          <summary>Записи наблюдателя</summary>
+          <div class="study-inputs">
+            <label>Ошибки <input id="study-errors" type="number" min="0" step="1" required></label>
+            <label>Ложные клики <input id="study-misclicks" type="number" min="0" step="1" required></label>
+            <label class="study-check"><input id="study-assisted" type="checkbox"> Понадобилась помощь</label>
+          </div>
+          <label>Типы ошибок и наблюдения <textarea id="study-notes" maxlength="500" rows="2"></textarea></label>
+        </details>
+        <button class="btn" type="submit">Сохранить ответ</button>
+      </form>
+    </section>
+    <form id="study-survey" hidden>
+      <h2 tabindex="-1">Анкета после тестирования</h2>
+      <p>Оцените работу с погодным интерфейсом за всю сессию.</p>
+      <div id="study-questions"></div>
+      <button class="btn" type="submit">Сохранить анкету</button>
+    </form>
+    <section id="study-done" hidden>
+      <h2 tabindex="-1">Тестирование завершено</h2>
+      <p>Скачайте CSV и отправьте его организатору. Результаты хранятся на этой странице до её закрытия или обновления.</p>
+      <button class="btn" id="study-export" type="button">Скачать результаты CSV</button>
+    </section>
+  </section>
+  
+  <main id="main">
+    <div id="home" class="screen">
+      <section class="hero">
+        <h2>Сравнение прогнозов погоды</h2>
+        <a class="btn" href="#forecast">Посмотреть прогноз</a>
+      </section>
+      <h2 class="title">Разделы</h2>
+      <div class="gallery">
+        <div class="card"><h3>Источники данных</h3><a href="#sources">Проверить состояние</a></div>
+        <div class="card"><h3>Температура и осадки</h3><a href="#visualization">Открыть визуализацию</a></div>
+        <div class="card"><h3>Осадки по месяцам</h3><a href="#reports">Открыть отчёты</a></div>
+      </div>
+      <section class="cta">
+        <h2>Вход для специалистов</h2>
+        <p>Прогнозы и отчёты доступны без входа.</p>
+        <a class="btn" href="#login">Войти в систему</a>
+      </section>
+    </div>
+    <section id="forecast" class="screen panel" hidden>
+      <h2>Прогноз погоды</h2>
+      <form id="forecast-form">
+        <div class="controls">
+          <label>Город<select id="forecast_city" required><option value="">Выберите город</option><option value="ufa">Уфа</option><option value="kazan">Казань</option></select></label>
+          <label>Дата<select id="forecast_date" required><option value="">Выберите дату</option><option value="2026-11-04">4 ноября 2026</option><option value="2026-11-05">5 ноября 2026</option></select></label>
+        </div>
+        <button class="btn" id="forecast-submit">Найти прогноз</button>
+      </form>
+      <div id="forecast-output" class="output" hidden>
+        <h3 id="forecast-title"></h3>
+        <p id="forecast-summary" role="status"></p>
+        <button class="btn" id="compare" aria-expanded="false" aria-controls="forecast-comparison">Сравнить источники</button>
+        <div id="forecast-comparison" class="scroll" hidden>
+          <table class="t"><caption>Прогнозы по источникам</caption><thead><tr><th scope="col">Источник</th><th scope="col">Температура</th><th scope="col">Осадки</th><th scope="col">Ветер</th></tr></thead><tbody id="forecast-rows"></tbody></table>
+        </div>
+      </div>
+    </section>
+    <section id="visualization" class="screen panel" hidden>
+      <h2>Визуализация погоды</h2>
+      <p>Демонстрационные данные за 1–7 ноября 2026 года.</p>
+      <form id="graph-form">
+        <div class="controls">
+          <label>Город<select id="graph_city" required><option value="">Выберите город</option><option value="ufa">Уфа</option><option value="kazan">Казань</option></select></label>
+          <label>Показатель<select id="metric" required><option value="">Выберите показатель</option><option value="temperature">Температура</option><option value="rain">Осадки</option></select></label>
+        </div>
+        <button class="btn" id="graph-submit">Построить график</button>
+      </form>
+      <div id="graph-output" class="output" hidden>
+        <h3 id="graph-title" role="status"></h3><div id="graph-bars" class="bars"></div>
+        <button type="button" class="btn secondary" id="peak">Найти максимум</button>
+        <p id="peak-result" role="status"></p>
+      </div>
+    </section>
+    <section id="reports" class="screen panel" hidden>
+      <h2>Отчёты об осадках</h2>
+      <p>Демонстрационные данные по Уфе.</p>
+      <form id="report-form">
+        <label>Отчётный период<select id="period" required><option value="">Выберите месяц</option><option value="2026-10">Октябрь 2026</option><option value="2026-11">Ноябрь 2026</option></select></label>
+        <button class="btn" id="report-submit">Сформировать отчёт</button>
+      </form>
+      <div id="report-output" class="output" hidden>
+        <h3 id="report-title" role="status"></h3>
+        <div class="scroll"><table class="t"><caption>Осадки по периодам месяца</caption><thead><tr><th scope="col">Дни месяца</th><th scope="col">Осадки, мм</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+        <button class="btn" id="report_csv">Скачать CSV</button>
+        <p id="csv-status" role="status"></p>
+      </div>
+    </section>
+    <section id="sources" class="screen panel" hidden>
+      <h2>Источники данных</h2>
+      <p>Демонстрационное состояние на 4 ноября 2026 г.</p>
+      <label>Источник<select id="station"><option value="">Выберите источник</option><option value="station">Метеостанция «Уфа»</option><option value="archive">Региональный архив</option><option value="service">Внешний сервис</option></select></label>
+      <div id="source-card" hidden>
+        <h3 id="source-name"></h3><p id="source-info" role="status"></p>
+        <button type="button" class="btn secondary" id="toggle-source" hidden></button>
+      </div>
+    </section>
+    <section id="login" class="screen panel" hidden>
+      <h2>Демонстрационный вход</h2>
+      <form id="login-form">
+        <label>Роль<select id="role" required><option value="">Выберите роль</option><option>Внешний пользователь</option><option>Метеоролог</option><option>Аналитик</option><option>Администратор</option></select></label>
+        <button class="btn" id="login-submit">Войти в деморежиме</button>
+      </form>
+      <p id="role-status" role="status"></p>
+    </section>
+  </main>
+  <footer><p>Учебный прототип</p></footer>
+
+</div>
+
+<script src="weather.js"></script>
+<script src="lab8.js"></script>
+</body>
+</html>

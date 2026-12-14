@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тестирование погодного интерфейса</title>
+<style>:root {
+  color-scheme: light;
+  --background: #eef4f8;
+  --surface: #fff;
+  --ink: #173149;
+  --muted: #4c6276;
+  --line: #d7e3ed;
+  --accent: #146678;
+  --accent-hover: #0c5161;
+  --tint: #e4f3f4;
+  --navy: #122e48;
+  --radius: 16px;
+  --grid-columns: repeat(12, minmax(0, 1fr));
+  --grid-gutter: 24px;
+  --grid-step: 24px;
+  --page-inset: 16px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font: 400 1rem/1.55 "Segoe UI", Arial, sans-serif;
+}
+
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.125rem; }
+h2 { font-size: clamp(1.4rem, 2.5vw, 1.875rem); line-height: 1.2; letter-spacing: -.02em; }
+h3 { font-size: 1.125rem; line-height: 1.3; }
+p { color: var(--muted); }
+h2 + p, h3 + p { margin-top: 8px; }
+a { color: var(--accent-hover); }
+:focus-visible { outline: 3px solid #b5521a; outline-offset: 3px; }
+
+.container {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--grid-columns);
+  gap: var(--grid-step) var(--grid-gutter);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--grid-step) var(--page-inset) 72px;
+}
+
+.container > * { grid-column: 1 / -1; min-width: 0; }
+.container > .grid-overlay {
+  position: absolute;
+  inset: var(--grid-step) var(--page-inset) 72px;
+  grid-column: auto;
+  display: grid;
+  grid-template-columns: var(--grid-columns);
+  column-gap: var(--grid-gutter);
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(20, 102, 120, .45) 0 1px,
+    transparent 1px var(--grid-step)
+  );
+}
+
+.grid-overlay span {
+  overflow: hidden;
+  border-inline: 1px dashed rgba(160, 62, 42, .5);
+  background: rgba(192, 69, 44, .1);
+  color: #983b2d;
+  font: 600 11px/var(--grid-step) "Segoe UI", Arial, sans-serif;
+  text-align: center;
+}
+
+.grid-toggle {
+  position: fixed;
+  right: var(--page-inset);
+  bottom: 16px;
+  z-index: 4;
+  border: 0;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 16px;
+  font: 600 .875rem/20px "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.grid-toggle:hover { background: #254861; }
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 24px;
+}
+
+header a {
+  flex: none;
+  padding: 11px 16px;
+  border: 1px solid #7e9aaa;
+  border-radius: 8px;
+  color: #fff;
+  font-size: .875rem;
+  line-height: var(--grid-step);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+header a:hover { background: #254861; }
+header h1 { line-height: var(--grid-step); }
+
+nav {
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+
+nav a {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: .9375rem;
+  line-height: var(--grid-step);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:hover { background: var(--background); }
+nav a[aria-current="page"] { background: var(--tint); color: var(--accent-hover); }
+
+#home { display: grid; gap: var(--grid-step); }
+
+.hero {
+  padding: 48px 24px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.hero h2 {
+  max-width: 20ch;
+  font-size: clamp(2rem, 5vw, 3.375rem);
+  line-height: calc(2 * var(--grid-step));
+  font-weight: 600;
+  text-wrap: balance;
+  letter-spacing: -.035em;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(2 * var(--grid-step));
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover { background: var(--accent-hover); }
+.btn.secondary { border-color: var(--line); background: var(--surface); color: var(--ink); }
+.btn.secondary:hover { background: var(--background); }
+.btn:disabled { opacity: .55; cursor: default; }
+.hero .btn, .cta .btn {
+  display: flex;
+  width: fit-content;
+  margin-top: var(--grid-step);
+}
+header :focus-visible { outline-color: #fbd88e; }
+
+.title, .cta h2 { line-height: var(--grid-step); }
+
+.gallery {
+  display: grid;
+  grid-template-columns: var(--grid-columns);
+  gap: var(--grid-step) var(--grid-gutter);
+}
+
+.card, .panel, .assignment {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.assignment {
+  padding: 16px 22px;
+  border: 1px solid #d5ab56;
+  border-left: 6px solid #a8610b;
+  background: #fff4d6;
+  color: #492e0c;
+}
+.assignment strong { display: block; font-size: 1.05rem; }
+.assignment p { margin-top: 4px; color: #332614; font-size: 1.125rem; line-height: 1.45; }
+@media (min-height: 650px) {
+  .assignment { position: sticky; top: 8px; z-index: 2; }
+}
+.card {
+  display: flex;
+  grid-column: span 4;
+  flex-direction: column;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.card h3, .card a, .cta p, footer { line-height: var(--grid-step); }
+.card a { align-self: start; margin-top: 0; font-weight: 600; text-underline-offset: 3px; }
+.card a:hover { color: var(--ink); }
+
+.cta {
+  padding: 24px;
+  box-shadow: inset 0 0 0 1px #cbdee4;
+  border-radius: var(--radius);
+  background: var(--tint);
+  text-align: center;
+}
+.cta h2 + p { margin-top: 0; }
+.cta .btn { margin-inline: auto; }
+
+.output { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+form { margin-top: 16px; }
+.controls, .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.controls label { flex: 1 1 190px; max-width: 280px; }
+label { display: block; max-width: 100%; font-weight: 600; }
+
+select, input {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid #91a9bb;
+  border-radius: 8px;
+  background: #fbfdfe;
+  color: var(--ink);
+  font: inherit;
+}
+
+.scroll { margin-top: 12px; overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; }
+table caption { margin-bottom: 6px; font-weight: 600; text-align: left; }
+.t th, .t td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.t th { background: var(--background); }
+.t td { font-variant-numeric: tabular-nums; }
+
+.bars { display: grid; gap: 8px; max-width: 560px; margin-top: 12px; }
+.bar-row { display: grid; grid-template-columns: 4em minmax(0, 1fr) 4em; align-items: center; gap: 8px; }
+.bar-track { overflow: hidden; border-radius: 6px; }
+.bar { display: block; height: 12px; border-radius: 6px; background: var(--accent); }
+
+footer { font-size: .875rem; }
+.testing summary { cursor: pointer; font-weight: 600; }
+#record-status { margin-top: 12px; }
+
+@media (max-width: 768px) {
+  :root { --grid-gutter: 12px; }
+  .card { grid-column: 1 / -1; }
+}
+
+@media (max-width: 480px) {
+  header { padding-inline: 16px; }
+  .hero, .cta, .card { padding-inline: 16px; }
+  .hero { padding-block: 24px; }
+  .hero h2 { font-size: 1.75rem; line-height: var(--grid-step); }
+  header h1 { font-size: 1rem; }
+  nav a { padding-inline: 10px; }
+  .panel, .assignment { padding: 16px; }
+  .controls label { max-width: none; }
+  .t th, .t td { padding-inline: 8px; }
+}
+
+</style>
+
+
+<style>.study {
+  background: #fff;
+  border: 1px solid #d5dfeb;
+  border-radius: 12px;
+  color: #17283e;
+  margin: 20px auto;
+  max-width: 900px;
+  padding: clamp(16px, 3vw, 28px);
+  width: min(94%, 900px);
+}
+.study h1 { font-size: clamp(1.45rem, 3vw, 2rem); margin: 0 0 12px; }
+.study h2 { font-size: 1.25rem; margin: 0 0 8px; }
+.study p { margin: 8px 0 12px; }
+.study label { display: grid; gap: 5px; }
+.study textarea { width: 100%; }
+.study select, .study input, .study textarea {
+  border: 1px solid #879bb0;
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+}
+.study .study-check { align-items: center; display: flex; gap: 8px; }
+.study-inputs, .study-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.study details { border: 1px solid #d5dfeb; border-radius: 6px; margin: 12px 0; padding: 12px; }
+.study summary { cursor: pointer; }
+.study .btn { margin-top: 8px; }
+.study-question { margin: 0 0 13px; }
+.study-question select { max-width: 29rem; }
+.study [hidden], #prototype[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<section class="study" aria-labelledby="study-title">
+  <h1 id="study-title">Тестирование погодного интерфейса</h1>
+  <form id="study-setup">
+    <p>Выполните 4 задания. Одно из них повторится трижды. После каждой попытки оцените её лёгкость, а в конце заполните короткую анкету и скачайте CSV.</p>
+    <p>Если рядом есть наблюдатель, проговаривайте, что ищете и почему выбираете то или иное действие. Используйте выданный код участника.</p>
+    <div class="study-inputs">
+      <label>Код участника <input id="study-code" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9]{0,11}" placeholder="Например, U01" autocomplete="off"></label>
+      <label>Режим
+        <select id="study-mode" required>
+          <option value="moderated">Под наблюдением</option>
+          <option value="pilot">Пилот</option>
+          <option value="self">Самостоятельно</option>
+        </select>
+      </label>
+    </div>
+    <button class="btn" type="submit">К заданиям</button>
+  </form>
+  <section id="study-task" hidden>
+    <h2 id="study-task-title" tabindex="-1"></h2>
+    <p id="study-prompt"></p>
+    <button class="btn" id="study-start" type="button">Начать попытку</button>
+    <div id="study-running" hidden>
+      <p id="study-status" role="status">Выполните задание в погодном интерфейсе ниже. На попытку отведено 3 минуты.</p>
+      <div class="study-actions">
+        <button class="btn secondary" id="study-help" type="button">Отметить помощь</button>
+        <button class="btn secondary" id="study-stop" type="button">Прекратить попытку</button>
+      </div>
+    </div>
+    <form id="study-review" hidden>
+      <p id="study-outcome" role="status"></p>
+      <label>Насколько легко было выполнить задание? <select id="study-seq" required></select></label>
+      <details id="study-observer">
+        <summary>Записи наблюдателя</summary>
+        <div class="study-inputs">
+          <label>Ошибки <input id="study-errors" type="number" min="0" step="1" required></label>
+          <label>Ложные клики <input id="study-misclicks" type="number" min="0" step="1" required></label>
+          <label class="study-check"><input id="study-assisted" type="checkbox"> Понадобилась помощь</label>
+        </div>
+        <label>Типы ошибок и наблюдения <textarea id="study-notes" maxlength="500" rows="2"></textarea></label>
+      </details>
+      <button class="btn" type="submit">Сохранить ответ</button>
+    </form>
+  </section>
+  <form id="study-survey" hidden>
+    <h2 tabindex="-1">Анкета после тестирования</h2>
+    <p>Оцените работу с погодным интерфейсом за всю сессию.</p>
+    <div id="study-questions"></div>
+    <button class="btn" type="submit">Сохранить анкету</button>
+  </form>
+  <section id="study-done" hidden>
+    <h2 tabindex="-1">Тестирование завершено</h2>
+    <p>Скачайте CSV и отправьте его организатору. Результаты хранятся на этой странице до её закрытия или обновления.</p>
+    <button class="btn" id="study-export" type="button">Скачать результаты CSV</button>
+  </section>
+</section>
+
+<div class="container" id="prototype" hidden>
+  <header><h1>Система обработки погодных данных</h1><a href="#login">Войти</a></header>
+  <nav aria-label="Основное меню">
+    <ul>
+      <li><a href="#home">Главная</a></li>
+      <li><a href="#forecast">Прогнозы</a></li>
+      <li><a href="#visualization">Визуализация</a></li>
+      <li><a href="#reports">Отчёты</a></li>
+      <li><a href="#sources">Источники данных</a></li>
+    </ul>
+  </nav>
+  
+  <main id="main">
+    <div id="home" class="screen">
+      <section class="hero">
+        <h2>Сравнение прогнозов погоды</h2>
+        <a class="btn" href="#forecast">Посмотреть прогноз</a>
+      </section>
+      <h2 class="title">Разделы</h2>
+      <div class="gallery">
+        <div class="card"><h3>Источники данных</h3><a href="#sources">Проверить состояние</a></div>
+        <div class="card"><h3>Температура и осадки</h3><a href="#visualization">Открыть визуализацию</a></div>
+        <div class="card"><h3>Осадки по месяцам</h3><a href="#reports">Открыть отчёты</a></div>
+      </div>
+      <section class="cta">
+        <h2>Вход для специалистов</h2>
+        <p>Прогнозы и отчёты доступны без входа.</p>
+        <a class="btn" href="#login">Войти в систему</a>
+      </section>
+    </div>
+    <section id="forecast" class="screen panel" hidden>
+      <h2>Прогноз погоды</h2>
+      <form id="forecast-form">
+        <div class="controls">
+          <label>Город<select id="forecast_city" required><option value="">Выберите город</option><option value="ufa">Уфа</option><option value="kazan">Казань</option></select></label>
+          <label>Дата<select id="forecast_date" required><option value="">Выберите дату</option><option value="2026-11-04">4 ноября 2026</option><option value="2026-11-05">5 ноября 2026</option></select></label>
+        </div>
+        <button class="btn" id="forecast-submit">Найти прогноз</button>
+      </form>
+      <div id="forecast-output" class="output" hidden>
+        <h3 id="forecast-title"></h3>
+        <p id="forecast-summary" role="status"></p>
+        <button class="btn" id="compare" aria-expanded="false" aria-controls="forecast-comparison">Сравнить источники</button>
+        <div id="forecast-comparison" class="scroll" hidden>
+          <table class="t"><caption>Прогнозы по источникам</caption><thead><tr><th scope="col">Источник</th><th scope="col">Температура</th><th scope="col">Осадки</th><th scope="col">Ветер</th></tr></thead><tbody id="forecast-rows"></tbody></table>
+        </div>
+      </div>
+    </section>
+    <section id="visualization" class="screen panel" hidden>
+      <h2>Визуализация погоды</h2>
+      <p>Демонстрационные данные за 1–7 ноября 2026 года.</p>
+      <form id="graph-form">
+        <div class="controls">
+          <label>Город<select id="graph_city" required><option value="">Выберите город</option><option value="ufa">Уфа</option><option value="kazan">Казань</option></select></label>
+          <label>Показатель<select id="metric" required><option value="">Выберите показатель</option><option value="temperature">Температура</option><option value="rain">Осадки</option></select></label>
+        </div>
+        <button class="btn" id="graph-submit">Построить график</button>
+      </form>
+      <div id="graph-output" class="output" hidden>
+        <h3 id="graph-title" role="status"></h3><div id="graph-bars" class="bars"></div>
+        <button type="button" class="btn secondary" id="peak">Найти максимум</button>
+        <p id="peak-result" role="status"></p>
+      </div>
+    </section>
+    <section id="reports" class="screen panel" hidden>
+      <h2>Отчёты об осадках</h2>
+      <p>Демонстрационные данные по Уфе.</p>
+      <form id="report-form">
+        <label>Отчётный период<select id="period" required><option value="">Выберите месяц</option><option value="2026-10">Октябрь 2026</option><option value="2026-11">Ноябрь 2026</option></select></label>
+        <button class="btn" id="report-submit">Сформировать отчёт</button>
+      </form>
+      <div id="report-output" class="output" hidden>
+        <h3 id="report-title" role="status"></h3>
+        <div class="scroll"><table class="t"><caption>Осадки по периодам месяца</caption><thead><tr><th scope="col">Дни месяца</th><th scope="col">Осадки, мм</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+        <button class="btn" id="report_csv">Скачать CSV</button>
+        <p id="csv-status" role="status"></p>
+      </div>
+    </section>
+    <section id="sources" class="screen panel" hidden>
+      <h2>Источники данных</h2>
+      <p>Демонстрационное состояние на 4 ноября 2026 г.</p>
+      <label>Источник<select id="station"><option value="">Выберите источник</option><option value="station">Метеостанция «Уфа»</option><option value="archive">Региональный архив</option><option value="service">Внешний сервис</option></select></label>
+      <div id="source-card" hidden>
+        <h3 id="source-name"></h3><p id="source-info" role="status"></p>
+        <button type="button" class="btn secondary" id="toggle-source" hidden></button>
+      </div>
+    </section>
+    <section id="login" class="screen panel" hidden>
+      <h2>Демонстрационный вход</h2>
+      <form id="login-form">
+        <label>Роль<select id="role" required><option value="">Выберите роль</option><option>Внешний пользователь</option><option>Метеоролог</option><option>Аналитик</option><option>Администратор</option></select></label>
+        <button class="btn" id="login-submit">Войти в деморежиме</button>
+      </form>
+      <p id="role-status" role="status"></p>
+    </section>
+  </main>
+  <footer><p>Учебный прототип</p></footer>
+
+</div>
+
+<script>function downloadFile(filename, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const screenIds = new Set([...document.querySelectorAll('.screen')].map(screen => screen.id));
+const cities = { ufa: 'Уфа', kazan: 'Казань' };
+
+let currentScreen = 'home';
+let forecastKey = '';
+let report = null;
+
+function writeEvent(action, target, value, outcome = 'success') {
+  window.captureLab8?.({ action, target, value, outcome });
+}
+
+function openScreen(id, tracked = true) {
+  currentScreen = screenIds.has(id) ? id : 'home';
+  for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== currentScreen;
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + currentScreen) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (tracked) writeEvent('navigate', currentScreen, null);
+}
+
+function clearOutput(form, output) {
+  $(form).reset();
+  $(output).hidden = true;
+}
+
+function clearComparison() {
+  $('compare').setAttribute('aria-expanded', 'false');
+  $('forecast-comparison').hidden = true;
+}
+
+function appendRows(target, data) {
+  $(target).replaceChildren();
+  data.forEach(values => {
+    const row = $(target).insertRow();
+    values.forEach(value => { row.insertCell().textContent = value; });
+  });
+}
+
+let currentRole = 'Внешний пользователь';
+const sourceTimes = {station: '08:00', archive: '07:30', service: '08:15'};
+const pausedSources = new Set(['archive']);
+function showSource() {
+  const id = $('station').value;
+  $('source-card').hidden = !id;
+  if (!id) return;
+  const paused = pausedSources.has(id);
+  $('source-name').textContent = $('station').selectedOptions[0].text;
+  $('source-info').textContent = (paused ? 'Обмен приостановлен' : 'Обмен включён') + '. Последнее обновление в ' + sourceTimes[id] + '.';
+  $('toggle-source').hidden = currentRole !== 'Администратор';
+  $('toggle-source').textContent = paused ? 'Возобновить обмен' : 'Приостановить обмен';
+}
+$('toggle-source').onclick = () => {
+  const id = $('station').value;
+  if (!id || currentRole !== 'Администратор') return;
+  if (pausedSources.has(id)) pausedSources.delete(id);
+  else pausedSources.add(id);
+  showSource();
+  writeEvent('change', 'source_state', id + (pausedSources.has(id) ? ':off' : ':on'));
+};
+window.addEventListener('hashchange', () => {
+  openScreen(location.hash.slice(1));
+  window.scrollTo(0, 0);
+});
+openScreen(location.hash.slice(1), false);
+
+document.querySelectorAll('main select').forEach(control => {
+  control.addEventListener('change', () => {
+    writeEvent('change', control.id, control.value);
+    if (control.id === 'station') {
+      showSource();
+      writeEvent('result', 'source_card', control.value);
+    }
+    if (control.id.startsWith('forecast_')) {
+      $('forecast-output').hidden = true;
+      clearComparison();
+      forecastKey = '';
+    }
+    if (['graph_city', 'metric'].includes(control.id)) $('graph-output').hidden = true;
+    if (control.id === 'period') {
+      $('report-output').hidden = true;
+      report = null;
+    }
+  });
+  control.addEventListener('invalid', () => writeEvent('validation', control.id, null, 'failure'));
+});
+document.querySelectorAll('main button[type="submit"], #forecast-submit, #graph-submit, #report-submit, #login-submit')
+  .forEach(button => button.addEventListener('click', () => writeEvent('click', button.id, null)));
+
+$('forecast-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const city = $('forecast_city').value;
+  const day = $('forecast_date').value;
+  const temp = (city === 'ufa' ? 1 : 3) + (day === '2026-11-05' ? 1 : 0);
+  const isSnow = city === 'ufa';
+  const precipitation = isSnow ? 'снег' : 'дождь';
+  const temperature = value => (value > 0 ? '+' : '') + value + ' °C';
+  forecastKey = city + ':' + day;
+  $('forecast-title').textContent = cities[city] + ' · ' + $('forecast_date').selectedOptions[0].text;
+  $('forecast-summary').textContent = 'Сводный прогноз: ' + temperature(temp) + ', ' + precipitation + ', ЮЗ 4 м/с.';
+  appendRows('forecast-rows', [
+    ['Метеостанция «' + cities[city] + '»', temperature(temp), precipitation + ', 2 мм', 'ЮЗ, 4 м/с'],
+    ['Региональный архив', temperature(temp - 1), precipitation + ', 1 мм', 'ЮЗ, 5 м/с'],
+    ['Внешний сервис', temperature(temp + 1), precipitation + ', 2 мм', 'З, 3 м/с']
+  ]);
+  clearComparison();
+  $('forecast-output').hidden = false;
+  writeEvent('result', 'forecast_result', forecastKey);
+});
+$('compare').addEventListener('click', () => {
+  const opened = $('forecast-comparison').hidden;
+  $('forecast-comparison').hidden = !opened;
+  $('compare').setAttribute('aria-expanded', String(opened));
+  writeEvent('click', 'compare', opened ? forecastKey : 'closed');
+});
+
+$('graph-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const city = $('graph_city').value;
+  const metric = $('metric').value;
+  const temperatures = metric === 'temperature';
+  const unit = temperatures ? '°C' : 'мм';
+  const values = temperatures ? [3, 2, 2, 1, 2, 4, 3] : [0, 1, 3, 2, 4, 1, 0];
+  const data = values.map(value => value + (city === 'kazan' ? 2 : 0));
+  const maximum = temperatures ? 6 : 7;
+  $('graph-title').textContent = (temperatures ? 'Температура' : 'Осадки') + ' в ' + (city === 'ufa' ? 'Уфе' : 'Казани') + ', 1–7 ноября';
+  $('graph-bars').replaceChildren(...data.map((value, index) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    const day = document.createElement('span');
+    day.textContent = (index + 1) + ' нояб.';
+    const track = document.createElement('span');
+    track.className = 'bar-track';
+    track.setAttribute('aria-hidden', 'true');
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.style.width = 100 * value / maximum + '%';
+    const label = document.createElement('span');
+    label.textContent = value + ' ' + unit;
+    track.append(bar);
+    row.append(day, track, label);
+    return row;
+  }));
+  $('peak-result').textContent = '';
+  $('peak').onclick = () => {
+    const max = Math.max(...data);
+    const days = data.flatMap((v, i) => v === max ? [i + 1] : []);
+    $('peak-result').textContent = 'Максимум ' + max + ' ' + unit + ' — ' + days.join(', ') + ' ноября.';
+    writeEvent('result', 'peak', city + ':' + metric);
+  };
+  $('graph-output').hidden = false;
+  writeEvent('result', 'graph_result', city + ':' + metric);
+});
+
+$('report-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const period = $('period').value;
+  const october = period === '2026-10';
+  const rows = october ? [['1–10', 14], ['11–20', 9], ['21–31', 17]] : [['1–10', 12], ['11–20', 8], ['21–30', 15]];
+  rows.push(['Итого', rows.reduce((sum, row) => sum + row[1], 0)]);
+  report = { period, rows };
+  $('report-title').textContent = 'Уфа, ' + $('period').selectedOptions[0].text;
+  $('csv-status').textContent = '';
+  appendRows('report-rows', report.rows);
+  $('report-output').hidden = false;
+  writeEvent('result', 'report_result', period);
+});
+$('report_csv').addEventListener('click', () => {
+  if (!report) return;
+  const text = ['Дни месяца;Осадки (мм)', ...report.rows.map(row => row.join(';'))].join('\r\n');
+  downloadFile('ufa-precipitation-' + report.period + '.csv', '\uFEFF' + text, 'text/csv;charset=utf-8');
+  $('csv-status').textContent = 'Скачивание CSV начато.';
+  writeEvent('download', 'report_csv', report.period);
+});
+$('login-form').addEventListener('submit', event => {
+  event.preventDefault();
+  currentRole = $('role').value;
+  showSource();
+  $('role-status').textContent = 'Текущая роль — ' + currentRole + '.';
+  writeEvent('result', 'demo_login', currentRole);
+});
+
+</script>
+<script>
+(() => {
+  const scenarios = {
+    S1: {
+      title: 'Сравнение прогнозов',
+      prompt: 'Узнайте, какая погода ожидается в Уфе 4 ноября 2026 года по разным источникам. Откройте таблицу сравнения.',
+      screen: 'forecast',
+      inputs: { forecast_city: 'ufa', forecast_date: '2026-11-04' },
+      controls: ['forecast-submit', 'compare'],
+      partial: ['result', 'forecast_result', 'ufa:2026-11-04'],
+      success: ['click', 'compare', 'ufa:2026-11-04']
+    },
+    S2: {
+      title: 'Максимум температуры',
+      prompt: 'Найдите максимальную температуру в Казани за 1–7 ноября 2026 года. Выведите значение максимума в интерфейсе.',
+      screen: 'visualization',
+      inputs: { graph_city: 'kazan', metric: 'temperature' },
+      controls: ['graph-submit', 'peak'],
+      partial: ['result', 'graph_result', 'kazan:temperature'],
+      success: ['result', 'peak', 'kazan:temperature']
+    },
+    S3: {
+      title: 'Экспорт отчёта',
+      prompt: 'Подготовьте отчёт по осадкам в Уфе за октябрь 2026 года и скачайте его в CSV.',
+      screen: 'reports',
+      inputs: { period: '2026-10' },
+      controls: ['report-submit', 'report_csv'],
+      partial: ['result', 'report_result', '2026-10'],
+      success: ['download', 'report_csv', '2026-10']
+    },
+    S4: {
+      title: 'Обновление метеостанции',
+      prompt: 'Откройте карточку метеостанции «Уфа» и найдите время её последнего обновления.',
+      screen: 'sources',
+      inputs: { station: 'station' },
+      controls: [],
+      partial: ['navigate', 'sources', null],
+      success: ['result', 'source_card', 'station']
+    }
+  };
+  const sequence = [
+    { id: 'S1', attempt: 1 }, { id: 'S2', attempt: 1 },
+    { id: 'S1', attempt: 2 }, { id: 'S3', attempt: 1 },
+    { id: 'S1', attempt: 3 }, { id: 'S4', attempt: 1 }
+  ];
+  const sus = [
+    'Я хотел(а) бы часто пользоваться этой системой.',
+    'Система показалась мне неоправданно сложной.',
+    'Я считаю, что системой легко пользоваться.',
+    'Мне понадобилась бы помощь технического специалиста, чтобы пользоваться этой системой.',
+    'Мне показалось, что функции системы хорошо согласованы между собой.',
+    'Я заметил(а) в системе слишком много несогласованности.',
+    'Думаю, большинство людей быстро научатся пользоваться этой системой.',
+    'Пользоваться системой было неудобно.',
+    'Я чувствовал(а) себя уверенно при работе с системой.',
+    'Прежде чем начать пользоваться системой, мне пришлось бы многому научиться.'
+  ];
+  const agree = ['1 — совсем не согласен', '5 — полностью согласен'];
+  const questions = [
+    ...sus.map((text, i) => ['sus' + (i + 1), text, 1, 5, ...agree]),
+    ['umux1', 'Возможности этой системы соответствуют моим требованиям.', 1, 7, '1 — совсем не согласен', '7 — полностью согласен'],
+    ['umux2', 'Этой системой легко пользоваться.', 1, 7, '1 — совсем не согласен', '7 — полностью согласен'],
+    ['nps', 'Насколько вероятно, что вы порекомендуете этот интерфейс знакомому, которому нужен такой сервис?', 0, 10, '0 — совсем маловероятно', '10 — очень вероятно'],
+    ['csat', 'Насколько вы удовлетворены работой с интерфейсом?', 1, 5, '1 — совсем не удовлетворён', '5 — полностью удовлетворён'],
+    ['ces', 'Сколько усилий потребовалось для выполнения заданий?', 1, 7, '1 — очень мало', '7 — очень много']
+  ];
+  const outcomeLabel = { success: 'Задание выполнено.', partial: 'Задание выполнено частично.', failure: 'Задание не выполнено.', abandoned: 'Попытка прервана.' };
+  const prototype = $('prototype');
+  const rows = [];
+  let participant;
+  let mode;
+  let active;
+  let finished;
+  let timer;
+  let survey;
+
+  function populateSelect(select, min, max, low, high) {
+    select.add(new Option('Выберите оценку', ''));
+    for (let value = min; value <= max; value++) {
+      select.add(new Option(value === min ? low : value === max ? high : String(value), String(value)));
+    }
+  }
+
+  populateSelect($('study-seq'), 1, 7, '1 — очень трудно', '7 — очень легко');
+  for (const [key, text, min, max, low, high] of questions) {
+    const label = document.createElement('label');
+    const select = document.createElement('select');
+    label.className = 'study-question';
+    label.textContent = text;
+    select.name = key;
+    select.required = true;
+    populateSelect(select, min, max, low, high);
+    label.append(select);
+    $('study-questions').append(label);
+  }
+
+  function showBrief() {
+    const { id, attempt } = sequence[rows.length];
+    const scenario = scenarios[id];
+    $('study-task').hidden = false;
+    $('study-task-title').textContent = 'Попытка ' + (rows.length + 1) + ' из ' + sequence.length + ' — ' + scenario.title;
+    $('study-prompt').textContent = scenario.prompt + (id === 'S1' ? ' Повтор ' + attempt + ' из 3.' : '');
+    $('study-start').hidden = false;
+    $('study-running').hidden = true;
+    $('study-review').hidden = true;
+    prototype.hidden = true;
+    window.scrollTo(0, 0);
+    $('study-task-title').focus();
+  }
+
+  function resetPrototype() {
+    clearOutput('forecast-form', 'forecast-output');
+    clearOutput('graph-form', 'graph-output');
+    clearOutput('report-form', 'report-output');
+    clearComparison();
+    $('station').value = '';
+    $('role').value = '';
+    $('role-status').textContent = '';
+    currentRole = 'Внешний пользователь';
+    pausedSources.clear();
+    pausedSources.add('archive');
+    showSource();
+    forecastKey = '';
+    report = null;
+    history.replaceState(null, '', '#home');
+    openScreen('home', false);
+  }
+
+  $('study-setup').addEventListener('submit', event => {
+    event.preventDefault();
+    participant = $('study-code').value.trim().toUpperCase();
+    mode = $('study-mode').value;
+    $('study-setup').hidden = true;
+    $('study-observer').hidden = mode === 'self';
+    showBrief();
+  });
+
+  $('study-start').onclick = () => {
+    resetPrototype();
+    const spec = sequence[rows.length];
+    $('study-start').hidden = true;
+    $('study-running').hidden = false;
+    $('study-help').disabled = false;
+    $('study-help').textContent = 'Отметить помощь';
+    prototype.hidden = false;
+    prototype.inert = false;
+    active = { ...spec, start: performance.now(), errors: 0, clicks: 0, misclicks: 0, types: {}, assisted: false, partial: false };
+    timer = setTimeout(() => finish(active.partial ? 'partial' : 'failure', 'timeout'), 180000);
+    prototype.querySelector('nav a').focus();
+  };
+
+  prototype.addEventListener('click', event => {
+    if (!active || event.detail < 1) return;
+    const scenario = scenarios[active.id];
+    const control = event.target.closest('a[href], button, select, label');
+    active.clicks++;
+    // Clicks on a label use the associated form control for classification.
+    const target = control?.matches('label') ? control.control : control;
+    const isExpected = target?.matches('a[href]')
+      ? target.hash === '#' + scenario.screen
+      : target && (Object.hasOwn(scenario.inputs, target.id) || scenario.controls.includes(target.id));
+    if (target && !isExpected) active.misclicks++;
+  }, { capture: true });
+
+  function matches(event, [action, target, value]) {
+    return event.action === action && event.target === target && event.value === value;
+  }
+
+  function getError(event, scenario) {
+    if (event.action === 'validation') return 'проверка формы: ' + event.target;
+    if (event.action === 'navigate' && event.target !== scenario.screen) return 'переход в другой раздел: ' + event.target;
+    if (event.action === 'change' && scenario.inputs[event.target] !== event.value) return 'неверный выбор: ' + event.target;
+    if (event.action === 'click' && !scenario.controls.includes(event.target)) return 'лишняя команда: ' + event.target;
+    return '';
+  }
+
+  window.captureLab8 = event => {
+    if (!active) return;
+    const scenario = scenarios[active.id];
+    if (matches(event, scenario.partial)) active.partial = true;
+    const error = getError(event, scenario);
+    if (error) {
+      active.errors++;
+      active.types[error] = (active.types[error] || 0) + 1;
+    }
+    if (matches(event, scenario.success)) finish('success', 'goal');
+  };
+
+  $('study-help').onclick = () => {
+    if (!active) return;
+    active.assisted = true;
+    $('study-help').disabled = true;
+    $('study-help').textContent = 'Помощь отмечена';
+  };
+  $('study-stop').onclick = () => {
+    if (active) finish('abandoned', 'stop');
+  };
+
+  function finish(outcome, reason) {
+    clearTimeout(timer);
+    finished = {
+      ...active, outcome, reason,
+      seconds: ((performance.now() - active.start) / 1000).toFixed(2)
+    };
+    active = null;
+    prototype.inert = true;
+    $('study-running').hidden = true;
+    $('study-review').reset();
+    $('study-review').hidden = false;
+    $('study-observer').open = false;
+    $('study-outcome').textContent = outcomeLabel[outcome] + (reason === 'timeout' ? ' Время истекло.' : '');
+    $('study-errors').value = finished.errors;
+    $('study-misclicks').value = finished.misclicks;
+    $('study-misclicks').max = finished.clicks;
+    $('study-assisted').checked = finished.assisted;
+    $('study-seq').focus();
+  }
+
+  $('study-review').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!finished) return;
+    rows.push({
+      ...finished, seq: $('study-seq').value, finalErrors: $('study-errors').value,
+      finalMisclicks: $('study-misclicks').value, finalAssisted: Number($('study-assisted').checked),
+      notes: $('study-notes').value.trim()
+    });
+    finished = null;
+    if (rows.length < sequence.length) {
+      showBrief();
+      return;
+    }
+    prototype.hidden = true;
+    $('study-task').hidden = true;
+    $('study-survey').hidden = false;
+    $('study-survey').querySelector('h2').focus();
+  });
+
+  $('study-survey').addEventListener('submit', event => {
+    event.preventDefault();
+    survey = Object.fromEntries(new FormData(event.currentTarget));
+    $('study-survey').hidden = true;
+    $('study-done').hidden = false;
+    $('study-done').querySelector('h2').focus();
+  });
+
+  function quoteCsv(value) {
+    const text = String(value ?? '');
+    const safeText = typeof value === 'string' && /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
+    return '"' + safeText.replaceAll('"', '""') + '"';
+  }
+
+  $('study-export').onclick = () => {
+    const questionKeys = questions.map(([key]) => key);
+    const header = [
+      'participant', 'mode', 'scenario', 'attempt', 'outcome', 'end_reason', 'seconds',
+      'clicks', 'errors', 'misclicks', 'assisted', 'seq', 'auto_errors', 'auto_misclicks',
+      'auto_error_types', 'observer_notes', ...questionKeys
+    ];
+    const data = rows.map((row, i) => [
+      participant, mode, row.id, row.attempt, row.outcome, row.reason, row.seconds.replace('.', ','),
+      row.clicks, row.finalErrors, row.finalMisclicks, row.finalAssisted, row.seq, row.errors, row.misclicks,
+      Object.entries(row.types).map(([label, count]) => label + ' × ' + count).join(' / '),
+      row.notes, ...questionKeys.map(key => i === 0 ? survey[key] : '')
+    ]);
+    const csv = [header, ...data].map(line => line.map(quoteCsv).join(';')).join('\r\n') + '\r\n';
+    downloadFile('lr8-' + participant + '.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+  };
+})();
+
+</script>
+</body>
+</html>
